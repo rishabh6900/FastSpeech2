@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Guide to the FastSpeech 2 Encoder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals -->
+    <!-- Application Structure Plan: A single-page, top-to-bottom interactive guide. The core is an interactive flowchart where users click through the 6 steps of the encoder process. Clicking a step highlights it in the diagram and displays a detailed explanation. This was chosen to make the complex, sequential data flow easy to follow and visually engaging, enhancing learning over a static document. A supplementary accordion section provides deeper dives into key concepts without cluttering the main flow. -->
+    <!-- Visualization & Content Choices: Main Architecture (Report Info) -> Goal: Organize/Change -> Viz: Interactive HTML/CSS Flowchart -> Interaction: Click steps to highlight diagram and update text panel -> Justification: Actively guides the user through a process, improving comprehension. | Key Concepts (Report Info) -> Goal: Organize -> Viz: HTML Accordion -> Interaction: Click to expand/collapse details -> Justification: Provides optional depth without overwhelming the user. | CONFIRMATION: NO SVG/Mermaid. No charts needed as the content is conceptual. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #333;
+        }
+        .active-step {
+            border-color: #D66853 !important;
+            background-color: #FEF6F4;
+            transform: scale(1.03);
+            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.08);
+        }
+        .arrow {
+            font-size: 2rem;
+            color: #A0AEC0;
+            line-height: 1;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .accordion-button.open + .accordion-content {
+            max-height: 500px;
+        }
+        .control-btn {
+            transition: background-color 0.2s, color 0.2s, transform 0.2s;
+        }
+        .control-btn:disabled {
+            background-color: #E2E8F0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .step-box {
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+        }
+        .code-block {
+            background-color: #2D3748;
+            color: #E2E8F0;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 py-8 md:py-12">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800">An Interactive Guide to the FastSpeech 2 Encoder</h1>
+            <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">Visually explore the architecture of a key component in modern text-to-speech models. Click through the steps to see how text is transformed into meaningful representations for speech synthesis.</p>
+        </header>
+
+        <main>
+            <section id="interactive-diagram" class="mb-16">
+                <div class="bg-white rounded-xl shadow-lg p-6 md:p-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                        <!-- Left Side: Diagram -->
+                        <div class="flex flex-col items-center space-y-2">
+                            <div id="step-1" data-step="0" class="step-box w-full max-w-sm p-4 border-2 border-gray-300 rounded-lg text-center">
+                                <span class="text-sm font-semibold text-gray-500">Step 1</span>
+                                <h3 class="text-xl font-bold">Phoneme Sequence</h3>
+                                <p class="text-gray-600 text-sm">Input Text as Sounds</p>
+                            </div>
+                            <div class="arrow">&#8595;</div>
+                            <div id="step-2" data-step="1" class="step-box w-full max-w-sm p-4 border-2 border-gray-300 rounded-lg text-center">
+                                <span class="text-sm font-semibold text-gray-500">Step 2</span>
+                                <h3 class="text-xl font-bold">Phoneme Embedding</h3>
+                                <p class="text-gray-600 text-sm">Convert to Vectors</p>
+                            </div>
+                             <div class="arrow">&#8595;</div>
+                            <div id="step-3" data-step="2" class="step-box w-full max-w-sm p-4 border-2 border-gray-300 rounded-lg text-center">
+                                 <span class="text-sm font-semibold text-gray-500">Step 3</span>
+                                <h3 class="text-xl font-bold">Positional Encoding</h3>
+                                <p class="text-gray-600 text-sm">Add Sequence Order</p>
+                            </div>
+                             <div class="arrow">&#8595;</div>
+                            <div id="step-4" data-step="3" class="step-box w-full max-w-sm p-4 border-2 border-gray-300 rounded-lg text-center bg-blue-50 border-blue-200">
+                                <span class="text-sm font-semibold text-blue-500">Step 4 (Core)</span>
+                                <h3 class="text-xl font-bold">Encoder Layers</h3>
+                                 <p class="text-gray-600 text-sm">Self-Attention & FFN</p>
+                            </div>
+                            <div class="arrow">&#8595;</div>
+                             <div id="step-5" data-step="4" class="step-box w-full max-w-sm p-4 border-2 border-gray-300 rounded-lg text-center">
+                                 <span class="text-sm font-semibold text-gray-500">Step 5</span>
+                                <h3 class="text-xl font-bold">Layer Norm & Residuals</h3>
+                                 <p class="text-gray-600 text-sm">Stabilize & Deepen</p>
+                            </div>
+                             <div class="arrow">&#8595;</div>
+                             <div id="step-6" data-step="5" class="step-box w-full max-w-sm p-4 border-2 border-gray-300 rounded-lg text-center">
+                                 <span class="text-sm font-semibold text-gray-500">Step 6</span>
+                                <h3 class="text-xl font-bold">Final Output</h3>
+                                 <p class="text-gray-600 text-sm">Contextual Representations</p>
+                            </div>
+                        </div>
+
+                        <!-- Right Side: Explanation -->
+                        <div class="relative min-h-[400px] lg:min-h-[600px] flex flex-col bg-gray-50 rounded-lg p-6">
+                           <div class="flex-grow">
+                             <h2 id="explanation-title" class="text-3xl font-bold text-gray-800 mb-4"></h2>
+                             <div id="explanation-text" class="text-gray-700 space-y-4 leading-relaxed"></div>
+                           </div>
+                            <div class="flex justify-between items-center mt-6 pt-4 border-t">
+                                <button id="prev-btn" class="control-btn bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-6 rounded-lg hover:-translate-y-0.5">Previous</button>
+                                <span id="step-counter" class="text-sm font-medium text-gray-600"></span>
+                                <button id="next-btn" class="control-btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg hover:-translate-y-0.5">Next</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="key-concepts" class="mb-16">
+                <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Deeper Dive into Key Concepts</h2>
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <div class="bg-white rounded-lg shadow">
+                        <button class="accordion-button w-full text-left p-4 font-semibold text-lg flex justify-between items-center">
+                            <span>What is Multi-Head Self-Attention?</span>
+                            <span class="transform transition-transform duration-300">&#9662;</span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="p-4 pt-0 text-gray-600">Think of this like a panel of linguistic experts. One expert ('head') might focus on grammatical relationships, while another looks at phonetic similarities. By combining all their insights, the model gets a much richer understanding than any single expert could provide alone. This allows the model to learn a richer set of contextual information about the entire sequence.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow">
+                         <button class="accordion-button w-full text-left p-4 font-semibold text-lg flex justify-between items-center">
+                            <span>What are Residual Connections?</span>
+                             <span class="transform transition-transform duration-300">&#9662;</span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="p-4 pt-0 text-gray-600">A residual connection creates a 'shortcut' for information to flow through the network. The input to a layer is added directly to its output. This simple but powerful technique helps prevent the "vanishing gradient" problem, which allows for training the very deep neural networks common in modern AI without losing information from earlier layers.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="summary">
+                <div class="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                    <h2 class="text-3xl font-bold text-gray-800 text-center mb-4">Summary of the Process</h2>
+                    <p class="text-lg text-center text-gray-600 leading-relaxed">The encoder executes a multi-step process to prepare text for speech synthesis. It begins by converting phoneme IDs into vectors, adds positional information, and then processes them through a series of advanced layers. Each layer uses self-attention to understand context and a feed-forward network to deepen the representation. The result is a highly sophisticated sequence of vectors that forms the foundation for generating realistic speech.</p>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 py-6 border-t">
+            <p class="text-gray-500">Created as an interactive visualization based on the FastSpeech 2 architecture.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const stepsData = [
+                {
+                    title: "Input: Phoneme Sequence",
+                    text: "<p>Instead of words, FastSpeech 2 uses <strong>phonemes</strong>—the basic units of sound. A tool called a G2P converter first turns text like 'hello' into its phoneme representation, like <code>/həˈloʊ/</code>.</p><p>The model then receives this as a sequence of integer IDs, where each number represents a unique phoneme.</p><div class='code-block'>Example Input: [32, 15, 42, 28, 50]</div>"
+                },
+                {
+                    title: "Phoneme Embedding",
+                    text: "<p>The model can't work with integer IDs directly. An <strong>embedding layer</strong> converts each phoneme ID into a dense vector (a list of numbers). </p><p>This vector representation captures the semantic properties of each phoneme, allowing the model to understand relationships between different sounds.</p>"
+                },
+                {
+                    title: "Positional Encoding",
+                    text: "<p>Transformer models don't inherently know the order of a sequence. <strong>Positional encodings</strong> are special vectors added to the phoneme embeddings.</p><p>These encodings provide the model with information about the position of each phoneme, ensuring the original sequence order is preserved.</p>"
+                },
+                {
+                    title: "Encoder Layers (The Core)",
+                    text: "<p>The core of the encoder is a stack of layers, each containing two main parts:</p><p><strong>1. Multi-Head Self-Attention:</strong> Allows the model to weigh the importance of different phonemes in the sequence when encoding a specific phoneme, capturing rich contextual information.</p><p><strong>2. Feed-Forward Network (FFN):</strong> A neural network that further processes the output of the attention layer, adding more modeling capacity.</p>"
+                },
+                {
+                    title: "Layer Norm & Residuals",
+                    text: "<p>Each sub-layer (Attention and FFN) is wrapped with two crucial components:</p><p><strong>1. Residual Connection:</strong> The input to the sub-layer is added to its output. This 'shortcut' helps in training very deep networks effectively.</p><p><strong>2. Layer Normalization:</strong> Stabilizes the training process by normalizing the features within each layer.</p><div class='code-block'>x = LayerNorm(x + SelfAttention(x))<br>x = LayerNorm(x + FeedForwardNetwork(x))</div>"
+                },
+                {
+                    title: "Final Output",
+                    text: "<p>The output of the final encoder layer is a sequence of hidden vectors. Each vector corresponds to a phoneme but is now enriched with deep contextual information from the entire text.</p><p>This sophisticated representation is then passed to the next components of the model (the Variance Adaptor and Decoder) to generate the final speech.</p>"
+                }
+            ];
+
+            let currentStep = 0;
+
+            const explanationTitle = document.getElementById('explanation-title');
+            const explanationText = document.getElementById('explanation-text');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const stepCounter = document.getElementById('step-counter');
+            const stepBoxes = document.querySelectorAll('.step-box');
+
+            function updateDisplay() {
+                const stepData = stepsData[currentStep];
+                explanationTitle.textContent = stepData.title;
+                explanationText.innerHTML = stepData.text;
+                
+                stepCounter.textContent = `Step ${currentStep + 1} of ${stepsData.length}`;
+
+                stepBoxes.forEach((box, index) => {
+                    if (index === currentStep) {
+                        box.classList.add('active-step');
+                    } else {
+                        box.classList.remove('active-step');
+                    }
+                });
+                
+                prevBtn.disabled = currentStep === 0;
+                nextBtn.disabled = currentStep === stepsData.length - 1;
+            }
+
+            prevBtn.addEventListener('click', () => {
+                if (currentStep > 0) {
+                    currentStep--;
+                    updateDisplay();
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentStep < stepsData.length - 1) {
+                    currentStep++;
+                    updateDisplay();
+                }
+            });
+            
+            stepBoxes.forEach(box => {
+                box.addEventListener('click', () => {
+                    currentStep = parseInt(box.dataset.step);
+                    updateDisplay();
+                });
+            });
+
+            const accordions = document.querySelectorAll('.accordion-button');
+            accordions.forEach(accordion => {
+                accordion.addEventListener('click', () => {
+                    accordion.classList.toggle('open');
+                    const icon = accordion.querySelector('span:last-child');
+                    icon.style.transform = accordion.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+                });
+            });
+
+            updateDisplay();
+        });
+    </script>
+</body>
+</html>
